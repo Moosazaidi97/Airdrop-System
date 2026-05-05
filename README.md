@@ -1,51 +1,39 @@
-# 💼 Web3 Wallet Dashboard (React)
+# 💰 Staking DApp (Smart Contract + React Integration)
 
-A modern Web3 dashboard built with React and Ethers.js that allows users to connect their wallet, view balances, and interact with blockchain data.
+A full Web3 decentralized application (DApp) that allows users to stake tokens, earn rewards, and claim them using a React frontend integrated with a Solidity smart contract.
 
 ---
 
 ## 🚀 Features
 
 * 🔗 Connect MetaMask wallet
-* 💰 Display ETH balance
-* 🌐 Detect network (Ethereum Mainnet, Testnets)
-* 📋 Copy wallet address
-* 🪙 Token section (UI ready)
-* 📜 Activity section (UI ready)
-* ⚛️ Built with React + Ethers.js
+* 💰 Stake ERC20 tokens
+* 🎁 Earn rewards over time
+* 📊 Check pending rewards
+* 💸 Claim rewards
+* ⚛️ React + Ethers.js frontend
+* 🔐 Smart contract powered backend
 
 ---
 
 ## 📸 Preview
 
 <p align="center">
-  <img src="assets/dashboard.png" width="600"/>
+  <img src="assets/staking-ui.png" width="600"/>
 </p>
 
 ---
 
 ## 🛠 Tech Stack
 
-* ⚛️ React
-* 🔗 Ethers.js
-* 🎨 CSS3
-* 🌐 Web3
+* **Frontend:** React.js
+* **Blockchain Interaction:** Ethers.js
+* **Smart Contracts:** Solidity
+* **Libraries:** OpenZeppelin
 
 ---
 
-## 📁 Project Structure
 
-```
-web3-dashboard/
-│── src/
-│   ├── App.js
-│   ├── App.css
-│── public/
-│── assets/
-│   └── dashboard.png
-│── package.json
-│── README.md
-```
 
 ---
 
@@ -53,26 +41,57 @@ web3-dashboard/
 
 ### 1. Clone the repository
 
-```
-git clone https://github.com/your-username/web3-dashboard.git
-cd web3-dashboard
+```id="6b3z6t"
+git clone https://github.com/your-username/staking-dapp.git
+cd staking-dapp
 ```
 
-### 2. Install dependencies
+---
 
-```
+### 2. Install frontend dependencies
+
+```id="m5l7p2"
+cd frontend
 npm install
 ```
 
+---
+
 ### 3. Install Ethers.js
 
-```
+```id="5g7x9n"
 npm install ethers@5
 ```
 
-### 4. Run the app
+---
 
+### 4. Deploy Smart Contract
+
+* Use Remix or Hardhat
+* Deploy `Staking.sol`
+* Copy the contract address
+
+---
+
+### 5. Configure Frontend
+
+Open `App.js` and update:
+
+```javascript id="t4c2y1"
+const contractAddress = "YOUR_CONTRACT_ADDRESS";
 ```
+
+If using ERC20 token:
+
+```javascript id="b8d9k3"
+const tokenAddress = "YOUR_TOKEN_ADDRESS";
+```
+
+---
+
+### 6. Run the App
+
+```id="c3m9v8"
 npm start
 ```
 
@@ -80,33 +99,40 @@ npm start
 
 ## 🔗 How It Works
 
-1. User clicks **Connect MetaMask**
-2. Wallet connects using `window.ethereum`
-3. App fetches:
+1. User connects wallet via MetaMask
+2. React app uses Ethers.js to interact with contract
+3. User can:
 
-   * Wallet address
-   * ETH balance
-   * Network info
-4. Data is displayed in dashboard UI
+   * Stake tokens
+   * View rewards
+   * Claim rewards
+4. Smart contract handles reward calculations
 
 ---
 
 ## ⚠️ Important Notes
 
-* Requires MetaMask browser extension
-* Uses Ethers.js v5
-* This is a frontend-only project (no backend)
+* You must **approve tokens** before staking
+* Contract must hold enough tokens for rewards
+* Works on Ethereum-compatible networks
 
 ---
 
 ## 🚧 Future Improvements
 
-* 🪙 Show real ERC20 token balances
-* 🖼 NFT gallery (ERC721 support)
-* 📊 Portfolio value in USD
+* 🪙 Display real token balances
+* 📊 APY & earnings dashboard
+* 🔒 Lock staking (fixed periods)
+* 💰 Auto-compounding rewards
 * 🌐 Multi-chain support
-* 🔁 Transaction history
-* 🔐 WalletConnect integration
+* 📜 Transaction history
+
+---
+
+## 🧪 Testing
+
+* Test on local network (Hardhat)
+* Or use testnets like Sepolia
 
 ---
 
@@ -118,7 +144,13 @@ This project is open-source and free to use.
 
 ## 👨‍💻 Author
 
+Built as a complete Web3 learning project to understand smart contract + frontend integration 🚀
+
+
+---
+
+## 👨‍💻 Author
+
 Built for learning and building real Web3 applications 🚀
 
-![output](image.png)
-![output](image-1.png)
+![outpput](image-2.png)

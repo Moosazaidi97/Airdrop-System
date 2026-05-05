@@ -1,11 +1,20 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { ethers } from "ethers";
 import "./App.css";
 
+const contractAddress = "YOUR_CONTRACT_ADDRESS";
+
+const abi = [
+  "function stake(uint256)",
+  "function claim()",
+  "function earned(address) view returns(uint256)"
+];
+
 function App() {
   const [account, setAccount] = useState("");
-  const [balance, setBalance] = useState("");
-  const [network, setNetwork] = useState("");
+  const [amount, setAmount] = useState("");
+  const [reward, setReward] = useState("");
+  const [contract, setContract] = useState(null);
 
   // 🔗 Connect Wallet
   const connectWallet = async () => {
@@ -16,92 +25,109 @@ function App() {
       }
 
       const provider = new ethers.providers.Web3Provider(window.ethereum);
-
       await provider.send("eth_requestAccounts", []);
 
       const signer = provider.getSigner();
       const address = await signer.getAddress();
       setAccount(address);
 
-      // 🌐 Network
-      const networkInfo = await provider.getNetwork();
-      const networkName =
-        networkInfo.name === "homestead"
-          ? "Ethereum Mainnet"
-          : networkInfo.name;
+      const stakingContract = new ethers.Contract(
+        contractAddress,
+        abi,
+        signer
+      );
 
-      setNetwork(networkName);
+      setContract(stakingContract);
 
-      // 💰 Balance
-      const bal = await provider.getBalance(address);
-      setBalance(ethers.utils.formatEther(bal));
-
-    } catch (error) {
-      console.error(error);
-      alert("Error connecting wallet");
+    } catch (err) {
+      console.error(err);
+      alert("Connection failed");
     }
   };
 
-  // 🔄 Auto-connect on load
-  useEffect(() => {
-    if (window.ethereum) {
-      connectWallet();
+  // 💰 Stake
+  const stake = async () => {
+    if (!contract) return alert("Connect wallet first");
+
+    try {
+      const wei = ethers.utils.parseEther(amount);
+
+      const tx = await contract.stake(wei);
+      await tx.wait();
+
+      alert("Staked successfully!");
+
+    } catch (err) {
+      console.error(err);
+      alert("Stake failed");
     }
-  }, []);
+  };
+
+  // 🎁 Claim rewards
+  const claim = async () => {
+    if (!contract) return alert("Connect wallet first");
+
+    try {
+      const tx = await contract.claim();
+      await tx.wait();
+
+      alert("Rewards claimed!");
+
+    } catch (err) {
+      console.error(err);
+      alert("Claim failed");
+    }
+  };
+
+  // 📊 Check rewards
+  const checkRewards = async () => {
+    if (!contract) return alert("Connect wallet first");
+
+    try {
+      const r = await contract.earned(account);
+      setReward(ethers.utils.formatEther(r));
+
+    } catch (err) {
+      console.error(err);
+      alert("Error fetching rewards");
+    }
+  };
 
   return (
-   <div className="container">
-  <h1>💼 Web3 Wallet Dashboard</h1>
+    <div className="container">
 
-  <button onClick={connectWallet}>Connect MetaMask</button>
+      <h1>💰 Staking DApp</h1>
 
-  {/* Wallet Card */}
-  <div className="card">
-    <h2>Wallet Info</h2>
+      <button onClick={connectWallet}>
+        {account ? "Connected" : "Connect MetaMask"}
+      </button>
 
-    <p><b>Address:</b> {account || "Not Connected"}</p>
+      <p>{account}</p>
 
-    <button
-      onClick={() => account && navigator.clipboard.writeText(account)}
-    >
-      📋 Copy Address
-    </button>
+      {/* Stake */}
+      <div className="card">
+        <h2>Stake Tokens</h2>
 
-    <p><b>Balance:</b> {balance || "0"} ETH</p>
-    <p><b>Network:</b> {network || "Unknown"}</p>
+        <input
+          placeholder="Enter amount"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+        />
 
-    <button onClick={connectWallet}>🔄 Refresh</button>
-  </div>
+        <button onClick={stake}>Stake</button>
+      </div>
 
-  {/* Tokens Section */}
-  <div className="card">
-    <h2>🪙 Tokens</h2>
+      {/* Rewards */}
+      <div className="card">
+        <h2>Rewards</h2>
 
-    <div className="token">
-      <span>ETH</span>
-      <span>{balance || "0"}</span>
+        <button onClick={checkRewards}>Check Rewards</button>
+        <p>{reward} Tokens</p>
+
+        <button onClick={claim}>Claim</button>
+      </div>
+
     </div>
-
-    <div className="token">
-      <span>USDT</span>
-      <span>--</span>
-    </div>
-
-    <div className="token">
-      <span>DAI</span>
-      <span>--</span>
-    </div>
-  </div>
-
-  {/* Activity Section */}
-  <div className="card">
-    <h2>📜 Recent Activity</h2>
-
-    <div className="activity">
-      <p>{account ? "No transactions yet" : "Connect wallet to see activity"}</p>
-    </div>
-  </div>
-</div>
   );
 }
 
