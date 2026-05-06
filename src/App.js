@@ -2,22 +2,35 @@ import React, { useState } from "react";
 import { ethers } from "ethers";
 import "./App.css";
 
-const contractAddress = "YOUR_GAME_CONTRACT";
+const contractAddress = "YOUR_VESTING_CONTRACT";
+const tokenAddress = "YOUR_TOKEN_ADDRESS";
 
 const abi = [
-  "function submitScore(uint256)",
+  "function createVesting(address,uint256,uint256)",
   "function claim()",
-  "function getRewards(address) view returns(uint256)"
+  "function claimable(address) view returns(uint256)"
+];
+
+const tokenABI = [
+  "function approve(address spender, uint256 amount)"
 ];
 
 function App() {
   const [account, setAccount] = useState("");
-  const [score, setScore] = useState("");
-  const [reward, setReward] = useState("");
   const [contract, setContract] = useState(null);
 
-  // Connect wallet
+  const [user, setUser] = useState("");
+  const [amount, setAmount] = useState("");
+  const [duration, setDuration] = useState("");
+  const [claimable, setClaimable] = useState("");
+
+  // 🔗 Connect Wallet
   const connect = async () => {
+    if (!window.ethereum) {
+      alert("Install MetaMask");
+      return;
+    }
+
     const provider = new ethers.providers.Web3Provider(window.ethereum);
     await provider.send("eth_requestAccounts", []);
 
@@ -25,36 +38,87 @@ function App() {
     const addr = await signer.getAddress();
     setAccount(addr);
 
-    const game = new ethers.Contract(contractAddress, abi, signer);
-    setContract(game);
+    const vesting = new ethers.Contract(contractAddress, abi, signer);
+    setContract(vesting);
   };
 
-  // Submit score
-  const submitScore = async () => {
-    const tx = await contract.submitScore(score);
-    await tx.wait();
+  // ✅ APPROVE TOKENS (FIXED)
+  const approve = async () => {
+    if (!window.ethereum) return alert("Install MetaMask");
 
-    alert("Score submitted!");
+    try {
+      const provider = new ethers.providers.Web3Provider(window.ethereum);
+      const signer = provider.getSigner();
+
+      const token = new ethers.Contract(tokenAddress, tokenABI, signer);
+
+      const wei = ethers.utils.parseEther(amount);
+
+      const tx = await token.approve(contractAddress, wei);
+      await tx.wait();
+
+      alert("Approved!");
+    } catch (err) {
+      console.error(err);
+      alert("Approval failed");
+    }
   };
 
-  // Claim rewards
+  // 🎯 Create Vesting
+  const create = async () => {
+    if (!contract) return alert("Connect wallet");
+
+    try {
+      const wei = ethers.utils.parseEther(amount);
+
+      const tx = await contract.createVesting(
+        user,
+        wei,
+        duration
+      );
+
+      await tx.wait();
+      alert("Vesting Created!");
+
+    } catch (err) {
+      console.error(err);
+      alert("Error creating vesting");
+    }
+  };
+
+  // 🎁 Claim Tokens
   const claim = async () => {
-    const tx = await contract.claim();
-    await tx.wait();
+    if (!contract) return alert("Connect wallet");
 
-    alert("Rewards claimed!");
+    try {
+      const tx = await contract.claim();
+      await tx.wait();
+
+      alert("Tokens Claimed!");
+
+    } catch (err) {
+      console.error(err);
+      alert("Claim failed");
+    }
   };
 
-  // Check rewards
-  const checkRewards = async () => {
-    const r = await contract.getRewards(account);
-    setReward(ethers.utils.formatEther(r));
+  // 📊 Check Claimable
+  const check = async () => {
+    if (!contract) return alert("Connect wallet");
+
+    try {
+      const res = await contract.claimable(account);
+      setClaimable(ethers.utils.formatEther(res));
+    } catch (err) {
+      console.error(err);
+      alert("Error fetching data");
+    }
   };
 
   return (
     <div className="container">
 
-      <h1>🎮 Play to Earn Game</h1>
+      <h1>🔒 Token Vesting DApp</h1>
 
       <button onClick={connect}>
         {account ? "Connected" : "Connect Wallet"}
@@ -62,24 +126,43 @@ function App() {
 
       <p>{account}</p>
 
+      {/* Create Vesting */}
       <div className="card">
-        <h2>Submit Score</h2>
+        <h2>Create Vesting</h2>
 
         <input
-          placeholder="Enter score"
-          onChange={(e) => setScore(e.target.value)}
+          placeholder="User Address"
+          onChange={(e) => setUser(e.target.value)}
         />
 
-        <button onClick={submitScore}>Submit</button>
+        <input
+          placeholder="Amount"
+          onChange={(e) => setAmount(e.target.value)}
+        />
+
+        <input
+          placeholder="Duration (seconds)"
+          onChange={(e) => setDuration(e.target.value)}
+        />
+
+        {/* ✅ IMPORTANT FLOW */}
+        <button onClick={approve}>1. Approve</button><br/><br/>
+        <button onClick={create}>2. Create Vesting</button>
       </div>
 
+      {/* Claim */}
       <div className="card">
-        <h2>Rewards</h2>
-
-        <button onClick={checkRewards}>Check Rewards</button>
-        <p>{reward} Tokens</p>
+        <h2>Claim Tokens</h2>
 
         <button onClick={claim}>Claim</button>
+      </div>
+
+      {/* Check */}
+      <div className="card">
+        <h2>Check Claimable</h2>
+
+        <button onClick={check}>Check</button>
+        <p>{claimable} Tokens</p>
       </div>
 
     </div>
