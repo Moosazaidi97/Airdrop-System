@@ -2,122 +2,77 @@ import React, { useState } from "react";
 import { ethers } from "ethers";
 import "./App.css";
 
-const contractAddress = "YOUR_CONTRACT_ADDRESS";
+const contractAddress = "YOUR_GAME_CONTRACT";
 
 const abi = [
-  "function stake(uint256)",
+  "function submitScore(uint256)",
   "function claim()",
-  "function earned(address) view returns(uint256)"
+  "function getRewards(address) view returns(uint256)"
 ];
 
 function App() {
   const [account, setAccount] = useState("");
-  const [amount, setAmount] = useState("");
+  const [score, setScore] = useState("");
   const [reward, setReward] = useState("");
   const [contract, setContract] = useState(null);
 
-  // 🔗 Connect Wallet
-  const connectWallet = async () => {
-    try {
-      if (!window.ethereum) {
-        alert("Install MetaMask!");
-        return;
-      }
+  // Connect wallet
+  const connect = async () => {
+    const provider = new ethers.providers.Web3Provider(window.ethereum);
+    await provider.send("eth_requestAccounts", []);
 
-      const provider = new ethers.providers.Web3Provider(window.ethereum);
-      await provider.send("eth_requestAccounts", []);
+    const signer = provider.getSigner();
+    const addr = await signer.getAddress();
+    setAccount(addr);
 
-      const signer = provider.getSigner();
-      const address = await signer.getAddress();
-      setAccount(address);
-
-      const stakingContract = new ethers.Contract(
-        contractAddress,
-        abi,
-        signer
-      );
-
-      setContract(stakingContract);
-
-    } catch (err) {
-      console.error(err);
-      alert("Connection failed");
-    }
+    const game = new ethers.Contract(contractAddress, abi, signer);
+    setContract(game);
   };
 
-  // 💰 Stake
-  const stake = async () => {
-    if (!contract) return alert("Connect wallet first");
+  // Submit score
+  const submitScore = async () => {
+    const tx = await contract.submitScore(score);
+    await tx.wait();
 
-    try {
-      const wei = ethers.utils.parseEther(amount);
-
-      const tx = await contract.stake(wei);
-      await tx.wait();
-
-      alert("Staked successfully!");
-
-    } catch (err) {
-      console.error(err);
-      alert("Stake failed");
-    }
+    alert("Score submitted!");
   };
 
-  // 🎁 Claim rewards
+  // Claim rewards
   const claim = async () => {
-    if (!contract) return alert("Connect wallet first");
+    const tx = await contract.claim();
+    await tx.wait();
 
-    try {
-      const tx = await contract.claim();
-      await tx.wait();
-
-      alert("Rewards claimed!");
-
-    } catch (err) {
-      console.error(err);
-      alert("Claim failed");
-    }
+    alert("Rewards claimed!");
   };
 
-  // 📊 Check rewards
+  // Check rewards
   const checkRewards = async () => {
-    if (!contract) return alert("Connect wallet first");
-
-    try {
-      const r = await contract.earned(account);
-      setReward(ethers.utils.formatEther(r));
-
-    } catch (err) {
-      console.error(err);
-      alert("Error fetching rewards");
-    }
+    const r = await contract.getRewards(account);
+    setReward(ethers.utils.formatEther(r));
   };
 
   return (
     <div className="container">
 
-      <h1>💰 Staking DApp</h1>
+      <h1>🎮 Play to Earn Game</h1>
 
-      <button onClick={connectWallet}>
-        {account ? "Connected" : "Connect MetaMask"}
+      <button onClick={connect}>
+        {account ? "Connected" : "Connect Wallet"}
       </button>
 
       <p>{account}</p>
 
-      {/* Stake */}
       <div className="card">
-        <h2>Stake Tokens</h2>
+        <h2>Submit Score</h2>
 
         <input
-          placeholder="Enter amount"
-          value={amount}
-          onChange={(e) => setAmount(e.target.value)}
+          placeholder="Enter score"
+          onChange={(e) => setScore(e.target.value)}
         />
 
-        <button onClick={stake}>Stake</button>
+        <button onClick={submitScore}>Submit</button>
       </div>
 
-      {/* Rewards */}
       <div className="card">
         <h2>Rewards</h2>
 
