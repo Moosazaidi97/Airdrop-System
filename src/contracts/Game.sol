@@ -3,43 +3,43 @@ pragma solidity ^0.8.20;
 
 import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
-contract PlayToEarn {
+contract Airdrop {
 
-    IERC20 public rewardToken;
+    IERC20 public token;
+    address public owner;
 
-    mapping(address => uint256) public highScore;
-    mapping(address => uint256) public rewards;
+    mapping(address => bool) public whitelisted;
+    mapping(address => bool) public claimed;
 
-    uint256 public rewardRate = 1e18; // 1 token per score point
+    uint256 public amount = 100 * 1e18; // 100 tokens per user
 
     constructor(address _token) {
-        rewardToken = IERC20(_token);
+        token = IERC20(_token);
+        owner = msg.sender;
     }
 
-    // 🎮 Submit score
-    function submitScore(uint256 score) external {
-        require(score > 0, "Invalid score");
-
-        // Update high score
-        if (score > highScore[msg.sender]) {
-            uint256 difference = score - highScore[msg.sender];
-            rewards[msg.sender] += difference * rewardRate;
-
-            highScore[msg.sender] = score;
-        }
+    modifier onlyOwner() {
+        require(msg.sender == owner, "Not owner");
+        _;
     }
 
-    // 🎁 Claim rewards
+    // ✅ Add to whitelist
+    function addToWhitelist(address user) external onlyOwner {
+        whitelisted[user] = true;
+    }
+
+    // 🎁 Claim tokens
     function claim() external {
-        uint256 amount = rewards[msg.sender];
-        require(amount > 0, "No rewards");
+        require(whitelisted[msg.sender], "Not whitelisted");
+        require(!claimed[msg.sender], "Already claimed");
 
-        rewards[msg.sender] = 0;
-        rewardToken.transfer(msg.sender, amount);
+        claimed[msg.sender] = true;
+
+        token.transfer(msg.sender, amount);
     }
 
-    // 📊 View rewards
-    function getRewards(address user) external view returns (uint256) {
-        return rewards[user];
+    // 👀 Check status
+    function isEligible(address user) external view returns (bool) {
+        return whitelisted[user] && !claimed[user];
     }
 }
